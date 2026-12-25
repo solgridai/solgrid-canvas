@@ -75,7 +75,8 @@ solgrid login
 - MCP：已注册并测试，或等待重启
 - 生成：可以用，或用户还需要做什么
 - 可选项：是否装了 ffmpeg
-- 下一步：打开地址，点「打开示例」
+- 下一步：打开地址，点「打开画布」
+- 如果想通过一个示例更直观的了解画布项目，可以导入 [示例项目](https://github.com/solgridai/solgrid-canvas/raw/refs/heads/main/web/public/examples/orveil.zip)。
 
 ## 在画布里和 Agent 对话
 

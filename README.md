@@ -42,7 +42,9 @@ cd solgrid-canvas
 npm start
 ```
 
-The first start takes about a minute, then the canvas opens at http://127.0.0.1:17371. Choose **Open the example** to look around. This needs no account.
+The first start takes about a minute, then the canvas opens at http://127.0.0.1:17371. Choose **Open canvas** to look around. This needs no account.
+
+For a more intuitive look at a canvas project, import the [example project](https://github.com/solgridai/solgrid-canvas/raw/refs/heads/main/web/public/examples/orveil.zip).
 
 **To generate images, video and audio,** you need a [SolGrid](https://solgrid.ai) account with a balance:
 
