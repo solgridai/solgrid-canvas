@@ -1,0 +1,78 @@
+{
+    "name": "@solgridai/canvas",
+    "private": true,
+    "version": "0.6.2",
+    "description": "An infinite canvas for making videos and animation with your own AI agent. Runs on your computer.",
+    "keywords": [
+        "infinite-canvas",
+        "ai-video",
+        "video-generation",
+        "image-generation",
+        "storyboard",
+        "mcp",
+        "mcp-server",
+        "agent",
+        "acp",
+        "claude-code",
+        "codex",
+        "json-canvas",
+        "local-first"
+    ],
+    "homepage": "https://github.com/solgridai/solgrid-canvas#readme",
+    "bugs": {
+        "url": "https://github.com/solgridai/solgrid-canvas/issues"
+    },
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/solgridai/solgrid-canvas.git"
+    },
+    "license": "MIT",
+    "engines": {
+        "node": ">=22.19"
+    },
+    "files": [
+        "bin",
+        "daemon/*.mjs",
+        "!daemon/smoke*.mjs",
+        "daemon/package.json",
+        "skills",
+        "web/dist",
+        "VERSION",
+        "AI_SETUP.md",
+        "AI_SETUP.zh-CN.md",
+        "llms.txt",
+        "CREDITS.md",
+        "CHANGELOG.md",
+        "CHANGELOG.zh-CN.md",
+        "README.zh-CN.md"
+    ],
+    "scripts": {
+        "check": "npm run typecheck && npm run lint && npm run test && npm run docs:check && npm run smoke",
+        "typecheck": "npm --prefix web run typecheck",
+        "lint": "npm --prefix web run lint",
+        "test": "npm --prefix web run test",
+        "docs:mcp": "node scripts/gen-mcp-docs.mjs",
+        "docs:check": "node scripts/gen-mcp-docs.mjs --check && node scripts/check-docs.mjs",
+        "daemon": "node daemon/server.mjs",
+        "smoke": "npm run smoke:store && npm run smoke:runs && npm run smoke:mcp && npm run smoke:gateway && npm run smoke:queue && npm run smoke:cli",
+        "dev": "npm --prefix web run dev",
+        "build": "npm --prefix web run build",
+        "mcp": "node daemon/mcp.mjs",
+        "doctor": "node bin/solgrid-canvas.mjs doctor",
+        "smoke:store": "node daemon/smoke.mjs",
+        "smoke:runs": "node daemon/smoke-runs.mjs",
+        "smoke:mcp": "node daemon/smoke-mcp.mjs",
+        "smoke:gateway": "node daemon/smoke-gateway.mjs",
+        "smoke:queue": "node daemon/smoke-queue.mjs",
+        "smoke:cli": "node daemon/smoke-cli.mjs",
+        "smoke:agent": "node daemon/smoke-agent.mjs",
+        "smoke:video": "node daemon/smoke-video-edit.mjs",
+        "start": "node bin/solgrid-canvas.mjs start",
+        "stop": "node bin/solgrid-canvas.mjs stop",
+        "setup": "node bin/solgrid-canvas.mjs setup",
+        "e2e": "node e2e/run.mjs"
+    },
+    "bin": {
+        "solgrid-canvas": "bin/solgrid-canvas.mjs"
+    }
+}

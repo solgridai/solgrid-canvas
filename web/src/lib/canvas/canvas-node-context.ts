@@ -1,0 +1,23 @@
+import type { CanvasTheme } from "@/lib/canvas-theme";
+import type { CanvasNodeData } from "@/types/canvas";
+import type { CanvasNodeContext, CanvasNodeHost } from "@/types/canvas-node-definition";
+
+// Assemble host capabilities, node data, theme, and scale into the context injected into plugin nodes.
+export function buildNodeContext(host: CanvasNodeHost, node: CanvasNodeData, theme: CanvasTheme, scale: number, isSelected = false): CanvasNodeContext {
+    return {
+        node,
+        theme,
+        scale,
+        isSelected,
+        updateMetadata: (patch) => host.updateMetadata(node.id, patch),
+        updateNode: (patch) => host.updateNode(node.id, patch),
+        getNode: (id) => host.getNode(id),
+        getNodes: () => host.getNodes(),
+        getConnections: () => host.getConnections(),
+        getUpstream: () => host.getUpstream(node.id),
+        getDownstream: () => host.getDownstream(node.id),
+        applyOps: (ops) => host.applyOps(ops),
+        openPanel: () => host.openPanel(node.id),
+        closePanel: () => host.closePanel(),
+    };
+}

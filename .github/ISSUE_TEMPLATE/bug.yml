@@ -1,0 +1,44 @@
+name: Bug · 问题反馈
+description: Something does not work. 有功能不正常。
+labels: [bug]
+body:
+    - type: markdown
+      attributes:
+          value: |
+              English or Chinese is fine. Remove tokens, keys and private material before posting.
+              中文、英文都可以。提交前请去掉令牌、密钥和不想公开的素材。
+    - type: textarea
+      id: what
+      attributes:
+          label: What happened · 发生了什么
+          description: What you did, what you expected and what you got. Screenshots help. 做了什么、预期怎样、实际怎样，最好附截图。
+      validations:
+          required: true
+    - type: textarea
+      id: steps
+      attributes:
+          label: Steps · 操作步骤
+          placeholder: |
+              1.
+              2.
+      validations:
+          required: true
+    - type: textarea
+      id: doctor
+      attributes:
+          label: Output of `npm run doctor` · `npm run doctor` 的输出
+          render: text
+      validations:
+          required: true
+    - type: input
+      id: system
+      attributes:
+          label: System and browser · 系统和浏览器
+          placeholder: macOS 26, Chrome 140
+      validations:
+          required: true
+    - type: textarea
+      id: logs
+      attributes:
+          label: Messages in the terminal or browser console · 终端或浏览器控制台的信息
+          render: text
