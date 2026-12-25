@@ -42,7 +42,9 @@ cd solgrid-canvas
 npm start
 ```
 
-第一次启动大约一分钟，然后会打开 http://127.0.0.1:17371 。点「打开示例」先看看，这一步不需要账号。
+第一次启动大约一分钟，然后会打开 http://127.0.0.1:17371 。点「打开画布」先看看，这一步不需要账号。
+
+如果想通过一个示例更直观的了解画布项目，可以导入 [示例项目](https://github.com/solgridai/solgrid-canvas/raw/refs/heads/main/web/public/examples/orveil.zip)。
 
 **要生成图片、视频和音频**，需要一个有余额的 [SolGrid](https://solgrid.ai) 账号：
 

@@ -75,7 +75,8 @@ Report in this form:
 - MCP: registered and tested, or waiting for a restart
 - Generating: ready, or what the user still has to do
 - Optional: whether ffmpeg is installed
-- Next: open the address and choose **Open the example**
+- Next: open the address and choose **Open canvas**
+- For a more intuitive look at a canvas project, import the [example project](https://github.com/solgridai/solgrid-canvas/raw/refs/heads/main/web/public/examples/orveil.zip).
 
 ## Let the canvas talk to your agent
 
