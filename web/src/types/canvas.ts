@@ -1,0 +1,187 @@
+export type Position = {
+    x: number;
+    y: number;
+};
+
+export type ViewportTransform = {
+    x: number;
+    y: number;
+    k: number;
+};
+
+export enum CanvasNodeType {
+    Image = "image",
+    Text = "text",
+    Config = "config",
+    Video = "video",
+    Audio = "audio",
+    Group = "group",
+    Whiteboard = "whiteboard",
+}
+
+// Node types are open strings: built-ins use CanvasNodeType and plugins use "<pluginId>:<name>".
+export type CanvasNodeTypeId = CanvasNodeType | (string & {});
+
+export type CanvasNodeStatus = "idle" | "success" | "loading" | "error";
+export type CanvasGenerationMode = "text" | "image" | "video" | "audio";
+export type CanvasImageGenerationType = "generation" | "edit";
+
+export type CanvasNodeImage = {
+    id: string;
+    status: CanvasNodeStatus;
+    errorDetails?: string;
+    content: string;
+    storageKey?: string;
+    naturalWidth: number;
+    naturalHeight: number;
+    bytes: number;
+    mimeType: string;
+};
+
+export type CanvasNodeText = {
+    id: string;
+    status: CanvasNodeStatus;
+    errorDetails?: string;
+    content: string;
+};
+
+export type CanvasNodeMetadata = {
+    content?: string;
+    composerContent?: string | null;
+    previewStorageKey?: string;
+    poster?: string;
+    posterStorageKey?: string;
+    baseNodeId?: string;
+    baseStorageKey?: string;
+    baseKind?: "image" | "blank";
+    canvasWidth?: number;
+    canvasHeight?: number;
+    groupColor?: string;
+    groupLayout?: "free" | "grid" | "horizontal" | "vertical";
+    collapsed?: boolean;
+    prompt?: string;
+    status?: CanvasNodeStatus;
+    errorDetails?: string;
+    fontSize?: number;
+    generationMode?: CanvasGenerationMode;
+    generationType?: CanvasImageGenerationType;
+    model?: string;
+    // solgrid 平台调用坐标（不走渠道）：选了它就由 daemon 排队调用
+    provider?: string;
+    endpoint?: string;
+    toolTitle?: string;
+    rawBody?: string;
+    reasoningEffort?: "auto" | "low" | "medium" | "high" | "xhigh";
+    size?: string;
+    quality?: string;
+    background?: string;
+    count?: number;
+    textCount?: number;
+    texts?: CanvasNodeText[];
+    primaryTextId?: string;
+    seconds?: string;
+    vquality?: string;
+    generateAudio?: string;
+    watermark?: string;
+    videoMode?: string;
+    audioVoice?: string;
+    audioFormat?: string;
+    audioSpeed?: string;
+    audioInstructions?: string;
+    references?: string[];
+    naturalWidth?: number;
+    naturalHeight?: number;
+    freeResize?: boolean;
+    images?: CanvasNodeImage[];
+    primaryImageId?: string;
+    storageKey?: string;
+    mimeType?: string;
+    bytes?: number;
+    durationMs?: number;
+    videoTaskId?: string;
+    videoTaskProvider?: "openai" | "gemini";
+    groupId?: string;
+    interactive?: boolean; // Plugin node interaction/move state; see CanvasNodeDefinition.interactionToggle.
+    editing?: boolean;
+    pluginColor?: string;
+    // 锁定几何（位置+尺寸）：只拦 UI 操作，MCP/Agent 写入不受限（见 AGENTS / S09）
+    locked?: boolean;
+};
+
+export type CanvasNodeData = {
+    id: string;
+    type: CanvasNodeTypeId;
+    title: string;
+    position: Position;
+    width: number;
+    height: number;
+    metadata?: CanvasNodeMetadata;
+};
+
+export type CanvasConnection = {
+    id: string;
+    fromNodeId: string;
+    toNodeId: string;
+};
+
+export type CanvasAssistantReference = {
+    id: string;
+    type: CanvasNodeTypeId;
+    title: string;
+    dataUrl?: string;
+    storageKey?: string;
+    text?: string;
+};
+
+export type CanvasAssistantImage = {
+    id: string;
+    dataUrl: string;
+    storageKey?: string;
+    prompt: string;
+};
+
+export type CanvasAssistantMessage = {
+    id: string;
+    role: "user" | "assistant" | "system" | "tool" | "error";
+    title?: string;
+    text: string;
+    meta?: string;
+    detail?: unknown;
+    references?: CanvasAssistantReference[];
+};
+
+export type CanvasAssistantSession = {
+    id: string;
+    title: string;
+    messages: CanvasAssistantMessage[];
+    createdAt: string;
+    updatedAt: string;
+};
+
+export type ConnectionHandle = {
+    nodeId: string;
+    handleType: "source" | "target";
+};
+
+export type SelectionBox = {
+    startWorldX: number;
+    startWorldY: number;
+    currentWorldX: number;
+    currentWorldY: number;
+    additive: boolean;
+    initialSelectedNodeIds: string[];
+};
+
+export type ContextMenuState =
+    | {
+          type: "node";
+          x: number;
+          y: number;
+          nodeId: string;
+      }
+    | {
+          type: "connection";
+          x: number;
+          y: number;
+          connectionId: string;
+      };

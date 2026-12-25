@@ -1,0 +1,47 @@
+name: Release
+
+on:
+    push:
+        tags: ["v*"]
+
+permissions:
+    contents: read
+
+jobs:
+    build:
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+        steps:
+            - uses: actions/checkout@v7
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 24
+            - uses: oven-sh/setup-bun@v2
+            - name: Check that the tag matches VERSION
+              run: test "$GITHUB_REF_NAME" = "v$(cat VERSION | tr -d '[:space:]')"
+            - run: npm --prefix web ci
+            - run: npm run check
+            - run: npm run build
+            - name: Release notes and package
+              run: |
+                  node scripts/release-notes.mjs > notes.md
+                  npm pack
+            - uses: actions/upload-artifact@v7
+              with:
+                  name: release
+                  path: |
+                      notes.md
+                      *.tgz
+
+    github:
+        needs: build
+        runs-on: ubuntu-latest
+        permissions:
+            contents: write
+        steps:
+            - uses: actions/download-artifact@v8
+              with:
+                  name: release
+            - run: gh release create "$GITHUB_REF_NAME" ./*.tgz --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --notes-file notes.md --verify-tag
+              env:
+                  GH_TOKEN: ${{ github.token }}

@@ -1,0 +1,21 @@
+name: Idea · 功能建议
+description: Suggest an improvement. 提一个改进建议。
+labels: [enhancement]
+body:
+    - type: textarea
+      id: problem
+      attributes:
+          label: What are you trying to do · 你想完成什么
+          description: Describe the task and where it gets stuck, before any solution. 先说要做的事和卡在哪里，再说方案。
+      validations:
+          required: true
+    - type: textarea
+      id: idea
+      attributes:
+          label: What would help · 你觉得怎样会更好
+    - type: checkboxes
+      id: pr
+      attributes:
+          label: Contributing · 参与
+          options:
+              - label: I would like to work on this. 我愿意来做。

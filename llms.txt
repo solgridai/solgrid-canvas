@@ -1,0 +1,27 @@
+# SolGrid Canvas
+
+> An open-source infinite canvas for making videos and animation. It runs on the user's computer, keeps scripts, references, storyboards, clips and sound in one place, and lets AI agents read and edit the canvas over MCP. Generation uses the user's SolGrid account through the solgrid CLI, and each agent request needs the user's approval.
+
+Install by following AI_SETUP.md. When controlling a canvas, read the skill first. When changing the code, read AGENTS.md first.
+
+## Use it
+- [Set up with an agent](https://github.com/solgridai/solgrid-canvas/blob/main/AI_SETUP.md): non-interactive install, MCP registration, checks
+- [Skill](https://github.com/solgridai/solgrid-canvas/blob/main/skills/solgrid-canvas/SKILL.md): which tool to use, rules, examples
+- [MCP tools](https://github.com/solgridai/solgrid-canvas/blob/main/docs/reference/mcp-tools.md): every tool and parameter
+- [Generation and cost](https://github.com/solgridai/solgrid-canvas/blob/main/docs/en/generation.md): approvals, estimates, run states
+- [Troubleshooting](https://github.com/solgridai/solgrid-canvas/blob/main/docs/en/troubleshooting.md)
+
+## Reference
+- [Command line](https://github.com/solgridai/solgrid-canvas/blob/main/docs/reference/cli.md)
+- [Configuration](https://github.com/solgridai/solgrid-canvas/blob/main/docs/reference/configuration.md): environment variables
+- [Data format](https://github.com/solgridai/solgrid-canvas/blob/main/docs/reference/data-format.md): files on disk, JSON Canvas
+- [HTTP API](https://github.com/solgridai/solgrid-canvas/blob/main/docs/reference/http-api.md)
+
+## Contribute
+- [AGENTS.md](https://github.com/solgridai/solgrid-canvas/blob/main/AGENTS.md): commands, code map, rules
+- [Architecture](https://github.com/solgridai/solgrid-canvas/blob/main/docs/development/architecture.md)
+- [Contributing](https://github.com/solgridai/solgrid-canvas/blob/main/CONTRIBUTING.md)
+
+## Optional
+- [Chinese README](https://github.com/solgridai/solgrid-canvas/blob/main/README.zh-CN.md)
+- [Changelog](https://github.com/solgridai/solgrid-canvas/blob/main/CHANGELOG.md)

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+    - name: Security problem · 安全问题
+      url: https://github.com/solgridai/solgrid-canvas/security/advisories/new
+      about: Please report it privately. 请私下报告。
+    - name: Troubleshooting · 常见问题
+      url: https://github.com/solgridai/solgrid-canvas/blob/main/docs/en/troubleshooting.md
+      about: Common problems and fixes. 常见问题和处理方法。
