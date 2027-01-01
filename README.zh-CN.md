@@ -71,7 +71,7 @@ solgrid login
 node bin/solgrid-canvas.mjs install --agent claude   # 或 codex、dsh
 ```
 
-重启 Agent 后可以说：「把这段剧本拆成六个镜头，排到我的画布上。」其他 MCP 客户端运行 `node bin/solgrid-canvas.mjs mcp-config` 获取配置。详见[接入 Agent](docs/zh-CN/agents.md)。
+重启 Agent 后发这句话：「新建一块画布，帮我排 3 个镜头：一只猫清晨在窗台上发现一只小鸟。」它会建好画布，把链接给你。其他 MCP 客户端运行 `node bin/solgrid-canvas.mjs mcp-config` 获取配置。详见[接入 Agent](docs/zh-CN/agents.md)。
 
 ## 使用前要知道的
 

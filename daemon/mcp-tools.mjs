@@ -3,7 +3,7 @@
 
 export const INSTRUCTIONS = `SolGrid Canvas is an infinite canvas on the user's computer for making videos and animation. Scripts, reference images, shots, clips and audio are nodes; connections pass references downstream.
 
-Usual order: canvas_list_projects, then canvas_get_state, then edit or generate.
+Usual order: canvas_list_projects, then canvas_get_state, then edit or generate. For new work, or when there is no canvas yet, call canvas_create_project and give the user its url to open.
 - Read before you write, and use real node ids.
 - To add files or text, use canvas_place_artifacts. It finds free space, so do not work out coordinates yourself.
 - canvas_run_nodes costs money. It asks the user for approval on the canvas and returns at once. Call canvas_wait_approval, then canvas_watch_run. If the user declines or the request expires, stop and do not submit again.
@@ -107,6 +107,13 @@ export const TOOLS = [
         inputSchema: { type: "object", properties: {} },
     },
     {
+        name: "canvas_create_project",
+        title: "Create a canvas",
+        description: "Create an empty canvas and return its projectId and url. Use it when the user starts something new or has no canvas yet; to continue earlier work, use the canvas they already have. Give the user the url so they can watch. Then add content with canvas_place_artifacts.",
+        annotations: WRITE,
+        inputSchema: { type: "object", properties: { title: { type: "string", description: "A short name for the work, in the user's language." } }, required: ["title"] },
+    },
+    {
         name: "canvas_get_state",
         title: "Read a canvas",
         description: "Read a canvas: its rev, viewport, node summaries and connections. On a large canvas, start with mode=summary, then narrow down with types, bbox, limit and offset. Use canvas_get_node for the full detail of one node.",
@@ -172,20 +179,20 @@ export const TOOLS = [
     {
         name: "canvas_place_artifacts",
         title: "Place files and text",
-        description: "Put images, videos, audio or text on the canvas next to an anchor node, in free space, connected to the anchor. Each item is {kind, title?} plus text for text, or path or storageKey for media. Do not work out coordinates yourself.",
+        description: "Put images, videos, audio or text on the canvas in free space. With anchorNodeId, they go next to that node and are connected to it. Without it, they go below what is already there, or at the start of an empty canvas. Each item is {kind, title?} plus text for text, or path or storageKey for media. Do not work out coordinates yourself.",
         annotations: WRITE,
         inputSchema: {
             type: "object",
             properties: {
                 projectId,
-                anchorNodeId: { type: "string", description: "Items are placed to the right of this node." },
+                anchorNodeId: { type: "string", description: "Optional. Items are placed to the right of this node." },
                 items: ARTIFACT_ITEMS_SCHEMA,
-                connect: { type: "boolean", default: true, description: "Connect the anchor to every new node." },
+                connect: { type: "boolean", default: true, description: "Connect the anchor to every new node. No effect without an anchor." },
                 groupTitle: { type: "string" },
                 layout: { type: "string", enum: ["auto", "row", "column", "grid"], default: "auto" },
                 gap: { type: "number", description: "Space between items in pixels. Default 48." },
             },
-            required: ["projectId", "anchorNodeId", "items"],
+            required: ["projectId", "items"],
         },
     },
     {
@@ -239,7 +246,7 @@ export const TOOLS = [
         name: "canvas_run_nodes",
         title: "Generate (paid)",
         description:
-            "Ask to generate images, video or audio for one or more nodes. This costs the user Spark. It shows an approval request on the canvas and returns an approvalId at once; nothing runs until the user approves. Then call canvas_wait_approval for the runIds. Leave out provider, endpoint or prompt to use what is set on each node. Assets on upstream nodes are sent as references.",
+            "Ask to generate images, video or audio for one or more nodes. This costs the user Spark. It shows an approval request on the canvas and returns an approvalId at once; nothing runs until the user approves. Then call canvas_wait_approval for the runIds. Leave out provider, endpoint or prompt to use what is set on each node; a node with no model uses the starter model for its type. Assets on upstream nodes are sent as references.",
         annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
         inputSchema: {
             type: "object",

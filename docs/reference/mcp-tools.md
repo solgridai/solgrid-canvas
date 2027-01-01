@@ -7,6 +7,7 @@ The `solgrid-canvas` MCP server lets an agent read and edit the canvas. See [Con
 | Tool | Purpose | Effect |
 |---|---|---|
 | [`canvas_list_projects`](#canvas_list_projects) | List canvases | Reads only |
+| [`canvas_create_project`](#canvas_create_project) | Create a canvas | Adds or changes |
 | [`canvas_get_state`](#canvas_get_state) | Read a canvas | Reads only |
 | [`canvas_get_node`](#canvas_get_node) | Read a node | Reads only |
 | [`canvas_validate_layout`](#canvas_validate_layout) | Check the layout | Reads only |
@@ -29,7 +30,7 @@ The `solgrid-canvas` MCP server lets an agent read and edit the canvas. See [Con
 ```text
 SolGrid Canvas is an infinite canvas on the user's computer for making videos and animation. Scripts, reference images, shots, clips and audio are nodes; connections pass references downstream.
 
-Usual order: canvas_list_projects, then canvas_get_state, then edit or generate.
+Usual order: canvas_list_projects, then canvas_get_state, then edit or generate. For new work, or when there is no canvas yet, call canvas_create_project and give the user its url to open.
 - Read before you write, and use real node ids.
 - To add files or text, use canvas_place_artifacts. It finds free space, so do not work out coordinates yourself.
 - canvas_run_nodes costs money. It asks the user for approval on the canvas and returns at once. Call canvas_wait_approval, then canvas_watch_run. If the user declines or the request expires, stop and do not submit again.
@@ -42,6 +43,14 @@ Usual order: canvas_list_projects, then canvas_get_state, then edit or generate.
 **List canvases.** List every canvas on this computer with its id, title and last update. Start here to get a projectId.
 
 No parameters.
+
+## canvas_create_project
+
+**Create a canvas.** Create an empty canvas and return its projectId and url. Use it when the user starts something new or has no canvas yet; to continue earlier work, use the canvas they already have. Give the user the url so they can watch. Then add content with canvas_place_artifacts.
+
+| Parameter | Type | Required | Notes |
+|---|---|---|---|
+| `title` | string | yes | A short name for the work, in the user's language. |
 
 ## canvas_get_state
 
@@ -100,14 +109,14 @@ No parameters.
 
 ## canvas_place_artifacts
 
-**Place files and text.** Put images, videos, audio or text on the canvas next to an anchor node, in free space, connected to the anchor. Each item is {kind, title?} plus text for text, or path or storageKey for media. Do not work out coordinates yourself.
+**Place files and text.** Put images, videos, audio or text on the canvas in free space. With anchorNodeId, they go next to that node and are connected to it. Without it, they go below what is already there, or at the start of an empty canvas. Each item is {kind, title?} plus text for text, or path or storageKey for media. Do not work out coordinates yourself.
 
 | Parameter | Type | Required | Notes |
 |---|---|---|---|
 | `projectId` | string | yes | From canvas_list_projects. |
-| `anchorNodeId` | string | yes | Items are placed to the right of this node. |
+| `anchorNodeId` | string |  | Optional. Items are placed to the right of this node. |
 | `items` | object[] | yes |  |
-| `connect` | boolean |  | Connect the anchor to every new node. Default `true`. |
+| `connect` | boolean |  | Connect the anchor to every new node. No effect without an anchor. Default `true`. |
 | `groupTitle` | string |  |  |
 | `layout` | `auto` `row` `column` `grid` |  | Default `auto`. |
 | `gap` | number |  | Space between items in pixels. Default 48. |
@@ -159,7 +168,7 @@ No parameters.
 
 ## canvas_run_nodes
 
-**Generate (paid).** Ask to generate images, video or audio for one or more nodes. This costs the user Spark. It shows an approval request on the canvas and returns an approvalId at once; nothing runs until the user approves. Then call canvas_wait_approval for the runIds. Leave out provider, endpoint or prompt to use what is set on each node. Assets on upstream nodes are sent as references.
+**Generate (paid).** Ask to generate images, video or audio for one or more nodes. This costs the user Spark. It shows an approval request on the canvas and returns an approvalId at once; nothing runs until the user approves. Then call canvas_wait_approval for the runIds. Leave out provider, endpoint or prompt to use what is set on each node; a node with no model uses the starter model for its type. Assets on upstream nodes are sent as references.
 
 | Parameter | Type | Required | Notes |
 |---|---|---|---|

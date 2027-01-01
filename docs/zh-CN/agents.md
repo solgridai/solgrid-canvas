@@ -21,6 +21,7 @@ node bin/solgrid-canvas.mjs install --agent claude   # 或 codex、dsh
 
 这一步会注册服务并安装[技能包](../../skills/solgrid-canvas/SKILL.md)。重启 Agent 后可以试试：
 
+- 「新建一块画布，帮我排 3 个镜头：一只猫清晨在窗台上发现一只小鸟。」
 - 「读一下我的画布，哪些镜头还没有视频？」
 - 「把这段剧本拆成六个镜头，排到画布上。」
 - 「给镜头 3 生成一张首帧，最多花 20 Spark。」
@@ -42,7 +43,7 @@ node bin/solgrid-canvas.mjs install --agent claude   # 或 codex、dsh
 
 ### Agent 能做什么，不能做什么
 
-- 能读取和修改这台电脑上的所有画布。它的改动会高亮，可以撤销。
+- 能新建画布，也能读取和修改这台电脑上的所有画布。它的改动会高亮，可以撤销。
 - 没有你的同意不能花钱，除非你在「配置 → 偏好设置」里打开了自动生成。
 - 只能导入项目目录、`~/.solgrid-canvas/inbox`，以及 `CANVAS_IMPORT_ROOTS` 里列出的目录中的文件。
 - 接触不到 SolGrid API Key。

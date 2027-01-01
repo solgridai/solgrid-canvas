@@ -34,7 +34,7 @@ Time limits are 10 minutes for images and audio and 30 minutes for video.
 
 ## Choosing a model
 
-The list comes from SolGrid, so new models appear without an update. Set defaults in **Settings → Preferences**, or choose per node. For a model the canvas has no form for, open **Advanced** on the node and edit the request as JSON.
+The list comes from SolGrid, so new models appear without an update. Until you choose one, the canvas uses the model marked **Recommended**. Set defaults in **Settings → Preferences**, or choose per node. The list has two groups: the canvas has a form for models under **Ready to use**; for **Fill in the request yourself**, open **Advanced** on the node and edit the request as JSON.
 
 ## Redoing part of a video
 

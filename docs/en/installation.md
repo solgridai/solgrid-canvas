@@ -31,7 +31,7 @@ npm i -g @solgridai/cli
 solgrid login
 ```
 
-`solgrid login` opens a browser. Then open **Settings → Preferences** in the canvas and choose a default image and video model.
+`solgrid login` opens a browser. You can generate as soon as you are signed in: the canvas starts with a recommended model. To use another one, choose it in **Settings → Preferences**.
 
 ## Let your agent search for videos and data
 

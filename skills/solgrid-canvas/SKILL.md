@@ -25,6 +25,7 @@ If a call fails with `solgrid_cli_missing`, the user needs `npm i -g @solgridai/
 | To do this | Use |
 |---|---|
 | Find the canvas | `canvas_list_projects` |
+| Start a new one | `canvas_create_project`, then give the user its `url` |
 | See what is on it | `canvas_get_state` (large canvas: `mode: "summary"` first), `canvas_get_node` |
 | Add files or text | `canvas_place_artifacts` |
 | Write into a text node | `canvas_write_text` |
@@ -37,7 +38,7 @@ If a call fails with `solgrid_cli_missing`, the user needs `npm i -g @solgridai/
 ## Rules
 
 1. Read before you write. Use real node ids and the current `rev`.
-2. Do not work out coordinates. `canvas_place_artifacts` finds free space. Use `canvas_apply_ops` for positions only when the user asks for a specific layout.
+2. Do not work out coordinates. `canvas_place_artifacts` finds free space, with or without an anchor node. Use `canvas_apply_ops` for positions only when the user asks for a specific layout.
 3. Change only what was asked. Do not tidy, rename or delete other nodes.
 4. Generation costs money. `canvas_run_nodes` returns an `approvalId` at once and nothing runs until the user approves on the canvas. Tell the user what you are asking for. If they decline or the request expires, stop. Do not submit it again.
 5. `uncertain` means the platform may already have charged. Report it. Never retry on your own. For `failed`, pass on the error.
@@ -46,6 +47,14 @@ If a call fails with `solgrid_cli_missing`, the user needs `npm i -g @solgridai/
 8. Never ask for, read or pass on a SolGrid API key.
 
 ## Examples
+
+**Start something new** (also when there is no canvas yet)
+
+```
+canvas_create_project { title: "Cat and bird" }       → projectId, url: give the user the url
+canvas_place_artifacts { projectId, layout: "row",
+                         items: [{ kind: "text", title: "Shot 1", text: "…" }, …] }
+```
 
 **Lay out a storyboard from a script**
 
@@ -60,9 +69,7 @@ canvas_validate_layout { projectId }
 **Generate a frame**
 
 ```
-canvas_list_tools { query: "text to image" }          → provider, endpoint
-canvas_run_nodes { projectId, nodeIds: ["f1"], provider, endpoint, maxCostSpark: 20 }
-                                                      → approvalId
+canvas_run_nodes { projectId, nodeIds: ["f1"] }        → approvalId; uses the node's model, or a starter model
 canvas_wait_approval { approvalId }                   → runs (call again while pending)
 canvas_watch_run { runId }                            → outputs; the node is already updated
 ```

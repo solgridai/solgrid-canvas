@@ -61,7 +61,7 @@ export type TrashEntry = {
 };
 
 export type DaemonEvent = {
-    type: "hello" | "project.updated" | "project.ops" | "project.deleted" | "agent.viewport" | "approval.requested" | "approval.decided" | "agent.event";
+    type: "hello" | "project.updated" | "project.ops" | "project.deleted" | "agent.viewport" | "approval.requested" | "approval.decided" | "agent.event" | "agent.presence";
     id?: string;
     rev?: number;
     ops?: number;
@@ -75,6 +75,8 @@ export type DaemonEvent = {
     nodeIds?: string[];
     viewport?: { x: number; y: number; k: number };
     version?: string;
+    /** 从外面（MCP）连进来的 Agent 名称 */
+    agents?: string[];
 };
 
 export type DaemonConnectionState = "closed" | "connecting" | "open" | "reconnecting";

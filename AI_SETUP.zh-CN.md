@@ -82,8 +82,15 @@ solgrid login
 - 生成：可以用，或用户还需要做什么
 - 搜索：SolGrid 技能是否装好
 - 可选项：是否装了 ffmpeg
-- 下一步：打开地址，点「打开画布」
 - 如果想通过一个示例更直观的了解画布项目，可以导入 [示例项目](https://github.com/solgridai/solgrid-canvas/raw/refs/heads/main/web/public/examples/orveil.zip)。
+
+汇报的最后写用户的下一步。重启后你可能不记得这次对话，所以给一句能直接粘贴的话：
+
+> 重启我，然后把这句话发给我：
+>
+> 新建一块画布，帮我排 3 个镜头：一只猫清晨在窗台上发现一只小鸟。
+
+收到后，用 `canvas_create_project` 新建画布，把返回的 `url` 给用户打开，再用 `canvas_place_artifacts` 排上镜头。
 
 ## 在画布里和 Agent 对话
 

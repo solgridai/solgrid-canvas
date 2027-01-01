@@ -225,7 +225,7 @@ function installAgent(agent, options = {}) {
     const envPath = ensureDevEnv();
     if (envPath) log(L(`✓ Dev server settings: ${envPath}`, `✓ 开发环境变量：${envPath}`));
     for (const target of installSkill(agent)) log(L(`✓ Skill installed: ${target}`, `✓ 技能包已安装：${target}`));
-    log(L("\nRestart the agent. It should then list the canvas_* tools.", "\n重启 Agent 后，应能看到 canvas_* 工具。"));
+    log(L("\nRestart the agent, then send it this to begin:\n  Create a canvas and lay out 3 shots: at dawn, a cat on the windowsill spots a small bird.", "\n重启 Agent，然后把这句话发给它，就能开始：\n  新建一块画布，帮我排 3 个镜头：一只猫清晨在窗台上发现一只小鸟。"));
     return 0;
 }
 

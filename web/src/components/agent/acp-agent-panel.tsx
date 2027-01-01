@@ -28,6 +28,7 @@ import {
 } from "@/services/api/agent";
 import { useAgentStore, type AgentChatItem, type AgentModel } from "@/stores/use-agent-store";
 import type { CanvasResourceReference } from "@/lib/canvas/canvas-resource-references";
+import { AGENT_GUIDE_URL } from "@/constant/links";
 import { agentReferenceMarker } from "./agent-chat-inline-tokens";
 import { useThemeStore } from "@/stores/use-theme-store";
 import { AgentChatTimeline } from "./agent-chat";
@@ -76,6 +77,7 @@ export function AcpAgentPanel({ floating = false, onToggleFloating }: { floating
     const setAgentState = useAgentStore((state) => state.setAgentState);
     const closePanel = useAgentStore((state) => state.closePanel);
     const panelOpen = useAgentStore((state) => state.panelOpen);
+    const externalAgents = useAgentStore((state) => state.externalAgents);
     const { modal } = App.useApp();
 
     const [conversations, setConversations] = useState<AgentConversation[]>([]);
@@ -258,6 +260,19 @@ export function AcpAgentPanel({ floating = false, onToggleFloating }: { floating
         const focusChat = () => setTab("chat");
         window.addEventListener("canvas:agent-focus-chat", focusChat);
         return () => window.removeEventListener("canvas:agent-focus-chat", focusChat);
+    }, []);
+
+    // 空画布上的示例句：填进输入框，由用户自己按发送
+    useEffect(() => {
+        const fillDraft = (event: Event) => {
+            const text = (event as CustomEvent<{ text?: string }>).detail?.text;
+            if (!text) return;
+            setTab("chat");
+            setPrompt(text);
+            setRestoreKey((key) => key + 1);
+        };
+        window.addEventListener("canvas:agent-draft", fillDraft);
+        return () => window.removeEventListener("canvas:agent-draft", fillDraft);
     }, []);
 
     // 右键「发送到对话」：把节点 marker 插入输入框，效果与 @ 选中的 token 一致
@@ -684,7 +699,13 @@ export function AcpAgentPanel({ floating = false, onToggleFloating }: { floating
                 <>
                     {available === false && !error ? (
                         <div className="mx-3 rounded-lg bg-surface-muted p-3 text-xs text-fg-secondary dark:bg-stone-900 dark:text-fg-secondary">
-                            {i18n.t("cleanup.22")} <code>CANVAS_ACP_AGENT</code> {i18n.t("cleanup.23")} <code>CANVAS_ACP_COMMAND</code> / <code>CANVAS_ACP_ARGS</code> {i18n.t("cleanup.24")} <code>AI_SETUP.md</code>{i18n.t("cleanup.25")}
+                            <p>{externalAgents.length ? i18n.t("cleanup.22", { name: externalAgents.join(" · ") }) : i18n.t("cleanup.23")}</p>
+                            <p className="mt-1.5">
+                                {i18n.t("cleanup.24")}{" "}
+                                <a href={AGENT_GUIDE_URL[i18n.language === "zh-CN" ? "zh-CN" : "en"]} target="_blank" rel="noreferrer">
+                                    {i18n.t("cleanup.25")}
+                                </a>
+                            </p>
                         </div>
                     ) : null}
 

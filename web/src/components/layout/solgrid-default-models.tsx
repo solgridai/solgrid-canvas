@@ -2,15 +2,18 @@ import i18n from "@/i18n";
 import { useEffect, useState } from "react";
 import { Select } from "antd";
 
-import { listCatalog, type SolgridCatalog, type SolgridTool } from "@/services/api/solgrid";
+import { ModelOption } from "@/components/canvas/model-option";
+import { modelOptions, modelText, toolValue } from "@/lib/canvas/model-text";
+import { getCatalog } from "@/services/api/solgrid";
 import { useConfigStore, type ToolRef } from "@/stores/use-config-store";
 
-const cache = { value: null as SolgridCatalog | null, promise: null as Promise<SolgridCatalog> | null };
+type Loaded = Awaited<ReturnType<typeof getCatalog>>;
+const cache = { value: null as Loaded | null, promise: null as Promise<Loaded> | null };
 
 function loadCatalog() {
     if (cache.value) return Promise.resolve(cache.value);
     if (!cache.promise) {
-        cache.promise = listCatalog(false)
+        cache.promise = getCatalog()
             .then((value) => {
                 cache.value = value;
                 return value;
@@ -22,20 +25,16 @@ function loadCatalog() {
     return cache.promise;
 }
 
-function toValue(tool?: ToolRef) {
-    return tool ? `${tool.provider}|${tool.endpoint}` : undefined;
-}
-
 function fromValue(value: string): ToolRef {
     const [provider, endpoint] = value.split("|");
-    return { provider, endpoint, title: `${provider} · ${endpoint}` };
+    return { provider, endpoint, title: modelText({ provider, endpoint }) };
 }
 
 // 偏好设置里的默认模型：图片 / 视频 / 音频
 export function SolgridDefaultModels() {
     const config = useConfigStore((state) => state.config);
     const setDefaultTool = useConfigStore((state) => state.setDefaultTool);
-    const [catalog, setCatalog] = useState<SolgridCatalog>({ image: [], video: [], audio: [] });
+    const [{ catalog, starter }, setLoaded] = useState<Loaded>({ catalog: { image: [], video: [], audio: [] }, starter: {} });
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
 
@@ -44,7 +43,7 @@ export function SolgridDefaultModels() {
         setLoading(true);
         loadCatalog()
             .then((value) => {
-                if (!canceled) setCatalog(value);
+                if (!canceled) setLoaded(value);
             })
             .catch((cause) => {
                 if (!canceled) setError(cause instanceof Error ? cause.message : i18n.t("cleanup.177"));
@@ -57,8 +56,6 @@ export function SolgridDefaultModels() {
         };
     }, []);
 
-    const options = (tools: SolgridTool[]) => tools.map((tool) => ({ value: `${tool.provider}|${tool.endpoint}`, label: `${tool.provider} · ${tool.endpoint}` }));
-
     const groups = [
         { key: "image" as const, label: i18n.t("cleanup.188"), value: config.defaultImageTool },
         { key: "video" as const, label: i18n.t("cleanup.189"), value: config.defaultVideoTool },
@@ -67,22 +64,26 @@ export function SolgridDefaultModels() {
 
     return (
         <div className="mb-4 grid gap-4 md:grid-cols-3">
-            {groups.map((group) => (
-                <div key={group.key}>
-                    <div className="mb-2 text-sm font-semibold">{group.label}</div>
-                    <Select
-                        className="w-full"
-                        placeholder={i18n.t("cleanup.191")}
-                        loading={loading}
-                        allowClear
-                        showSearch
-                        optionFilterProp="label"
-                        value={toValue(group.value)}
-                        options={options(catalog[group.key])}
-                        onChange={(value?: string) => setDefaultTool(group.key, value ? fromValue(value) : null)}
-                    />
-                </div>
-            ))}
+            {groups.map((group) => {
+                const recommended = starter[group.key];
+                return (
+                    <div key={group.key}>
+                        <div className="mb-2 text-sm font-semibold">{group.label}</div>
+                        <Select
+                            className="w-full"
+                            placeholder={recommended ? modelText(recommended) : i18n.t("cleanup.191")}
+                            loading={loading}
+                            allowClear
+                            showSearch
+                            optionFilterProp="label"
+                            value={group.value ? toolValue(group.value) : undefined}
+                            options={modelOptions(catalog[group.key], recommended)}
+                            optionRender={({ data }) => <ModelOption data={data} />}
+                            onChange={(value?: string) => setDefaultTool(group.key, value ? fromValue(value) : null)}
+                        />
+                    </div>
+                );
+            })}
             {error ? <div className="text-xs text-danger md:col-span-3">{error}</div> : null}
         </div>
     );

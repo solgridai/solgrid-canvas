@@ -14,6 +14,8 @@ import { ensureImagePreview, uploadImage } from "@/services/image-storage";
 import { assetKeyToUrl } from "@/services/api/assets";
 import { setActiveProjectId } from "@/lib/canvas/active-project";
 import { loadProjectViewport, saveProjectViewport } from "@/lib/canvas/viewport-preference";
+import { chosenDefaultTool, resolveDefaultTool } from "@/lib/canvas/default-tool";
+import { findModel, modelText } from "@/lib/canvas/model-text";
 import { mergeConnections, mergeDraggedNodes, mergeGeneratedNodes } from "@/lib/canvas/canvas-state-merge";
 import { uploadMediaFile } from "@/services/file-storage";
 import { nanoid } from "nanoid";
@@ -48,6 +50,7 @@ import { CanvasHistoryDialog } from "@/components/canvas/canvas-history-dialog";
 import { CanvasSearch } from "@/components/canvas/canvas-search";
 import { CanvasLayoutCheckDialog } from "@/components/canvas/canvas-layout-check-dialog";
 import { CanvasWhiteboardDialog } from "@/components/canvas/canvas-whiteboard-dialog";
+import { CanvasEmptyHint } from "@/components/canvas/canvas-empty-hint";
 import { CanvasErrorBoundary } from "@/components/canvas/canvas-error-boundary";
 import { CanvasToolbar } from "@/components/canvas/canvas-toolbar";
 import { AssetPickerModal, type InsertAssetPayload } from "@/components/canvas/asset-picker-modal";
@@ -378,6 +381,7 @@ function InfiniteCanvasPage() {
     const localAgentConnected = useAgentStore((state) => state.connected);
     const localAgentActivity = useAgentStore((state) => state.activity);
     const localAgentEnabled = useAgentStore((state) => state.enabled);
+    const externalAgents = useAgentStore((state) => state.externalAgents);
     const agentPanelOpen = useAgentStore((state) => state.panelOpen);
     const toggleAgentPanel = useAgentStore((state) => state.togglePanel);
     const containerRef = useRef<HTMLDivElement>(null);
@@ -389,6 +393,9 @@ function InfiniteCanvasPage() {
     const historyCommitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const viewportSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const fitOnLoadRef = useRef(false);
+    // Agent 往空画布上放东西时自动移到视野里；用户自己动过视口就不再跟
+    const fitAfterAgentRef = useRef(false);
+    const autoFitViewportRef = useRef<ViewportTransform | null>(null);
     // Agent 临时视口：应用一次后跳过持久化，避免搬动用户的画布
     const skipViewportSaveRef = useRef(false);
     const applyingHistoryRef = useRef(false);
@@ -645,6 +652,10 @@ function InfiniteCanvasPage() {
             const ids = (detail.nodeIds || []).slice(0, 500);
             if (!ids.length) return;
             if (detail.origin !== "agent" && detail.origin !== "daemon") return;
+            const fitted = autoFitViewportRef.current;
+            const current = viewportRef.current;
+            const untouched = fitted && fitted.x === current.x && fitted.y === current.y && fitted.k === current.k;
+            if (detail.origin === "agent" && (!nodesRef.current.length || untouched)) fitAfterAgentRef.current = true;
             setRemoteHighlightIds(new Set(ids));
             if (remoteHighlightTimerRef.current) window.clearTimeout(remoteHighlightTimerRef.current);
             remoteHighlightTimerRef.current = window.setTimeout(() => setRemoteHighlightIds(new Set()), 5000);
@@ -679,6 +690,8 @@ function InfiniteCanvasPage() {
             setShowNodeLabels(project.showNodeLabels || false);
             setViewport(storedViewport || { x: 0, y: 0, k: 1 });
             fitOnLoadRef.current = !storedViewport && restoredNodes.length > 0;
+            fitAfterAgentRef.current = false;
+            autoFitViewportRef.current = null;
             historyRef.current = { past: [], future: [] };
             if (historyCommitTimerRef.current) {
                 clearTimeout(historyCommitTimerRef.current);
@@ -1689,7 +1702,9 @@ function InfiniteCanvasPage() {
         const k = Math.max(minScale, Math.min(maxScale, area.width / Math.max(1, right - left), area.height / Math.max(1, bottom - top)));
         // 放得下就居中，放不下就靠左上，从内容开头看起
         const place = (start: number, end: number, offset: number, length: number) => offset + Math.max(0, (length - (end - start) * k) / 2) - start * k;
-        setViewport({ k, x: place(left, right, area.x, area.width), y: place(top, bottom, area.y, area.height) });
+        const next = { k, x: place(left, right, area.x, area.width), y: place(top, bottom, area.y, area.height) };
+        setViewport(next);
+        return next;
     }, [size.height, size.width]);
     const fitAllNodes = useCallback(() => fitNodesToView(2), [fitNodesToView]);
 
@@ -1704,6 +1719,13 @@ function InfiniteCanvasPage() {
         }, 400);
         return () => clearTimeout(timer);
     }, [fitNodesToView, projectLoaded, size.width]);
+
+    // 等 Agent 放的内容同步进来再适配；分几批放也会一直跟着
+    useEffect(() => {
+        if (!projectLoaded || !nodes.length || !fitAfterAgentRef.current) return;
+        fitAfterAgentRef.current = false;
+        autoFitViewportRef.current = fitNodesToView(1, OVERVIEW_ZOOM_THRESHOLD) || null;
+    }, [fitNodesToView, nodes, projectLoaded]);
 
     const focusNode = useCallback(
         (nodeId: string) => {
@@ -2926,8 +2948,8 @@ function InfiniteCanvasPage() {
                         title: mode === "video" ? t("canvas.projectPage.confirmVideo") : mode === "audio" ? t("canvas.projectPage.confirmAudio") : t("canvas.projectPage.confirmImage"),
                         content: (
                             <div className="space-y-1 text-sm">
-                                <div className="font-mono text-xs opacity-70">
-                                    {provider} · {endpoint}
+                                <div className="font-medium" title={`${provider} · ${endpoint}`}>
+                                    {modelText(findModel(catalog, { provider, endpoint }))}
                                 </div>
                                 <div className="opacity-70">
                                     {mode === "image"
@@ -3128,9 +3150,9 @@ function InfiniteCanvasPage() {
             const maskImage = await uploadImage(payload.maskDataUrl);
             const maskNodeId = nanoid();
             const childId = nanoid();
-            const runtimeConfig = useConfigStore.getState().config;
-            const provider = node.metadata?.provider || runtimeConfig.defaultImageTool?.provider;
-            const endpoint = node.metadata?.endpoint || runtimeConfig.defaultImageTool?.endpoint;
+            const fallbackTool = node.metadata?.provider && node.metadata?.endpoint ? null : payload.generate ? await resolveDefaultTool("image") : chosenDefaultTool("image");
+            const provider = node.metadata?.provider || fallbackTool?.provider;
+            const endpoint = node.metadata?.endpoint || fallbackTool?.endpoint;
             if (payload.generate && (!provider || !endpoint)) {
                 void warnNoModel();
                 return;
@@ -3218,9 +3240,9 @@ function InfiniteCanvasPage() {
             const imageConfig = NODE_DEFAULT_SIZE[CanvasNodeType.Image];
             const title = buildAngleLabel(params);
             const prompt = buildAnglePrompt(params);
-            const runtimeConfig = useConfigStore.getState().config;
-            const provider = node.metadata?.provider || runtimeConfig.defaultImageTool?.provider;
-            const endpoint = node.metadata?.endpoint || runtimeConfig.defaultImageTool?.endpoint;
+            const fallbackTool = node.metadata?.provider && node.metadata?.endpoint ? null : await resolveDefaultTool("image");
+            const provider = node.metadata?.provider || fallbackTool?.provider;
+            const endpoint = node.metadata?.endpoint || fallbackTool?.endpoint;
             if (!provider || !endpoint) {
                 void warnNoModel();
                 return;
@@ -3494,11 +3516,10 @@ function InfiniteCanvasPage() {
                 await sendTextToAgent(target, prompt);
                 return;
             }
-            // 图片/视频一律走 solgrid：节点自己选了模型就用节点的，否则用设置里的默认模型
+            // 图片/视频一律走 solgrid：节点自己选了模型就用节点的，否则用设置里的默认模型，再没有就用新手默认模型
             if (isSolgridGenerationMode(mode) && sourceNode) {
                 const own = sourceNode.metadata?.provider && sourceNode.metadata?.endpoint ? { provider: sourceNode.metadata.provider, endpoint: sourceNode.metadata.endpoint } : null;
-                const config = useConfigStore.getState().config;
-                const fallback = mode === "video" ? config.defaultVideoTool : mode === "audio" ? config.defaultAudioTool : config.defaultImageTool;
+                const fallback = own ? null : await resolveDefaultTool(mode);
                 const tool = own ?? (fallback ? { provider: fallback.provider, endpoint: fallback.endpoint } : null);
                 if (!tool) {
                 void warnNoModel();
@@ -3839,7 +3860,7 @@ function InfiniteCanvasPage() {
                     onUndo={undoCanvas}
                     onRedo={redoCanvas}
                     agentOpen={agentPanelOpen}
-                    compactAgentStatus={{ connected: localAgentConnected, enabled: localAgentEnabled, activity: localAgentActivity }}
+                    compactAgentStatus={{ connected: localAgentConnected, enabled: localAgentEnabled, activity: localAgentActivity, external: externalAgents }}
                     onToggleAgent={toggleAgentPanel}
                 />
 
@@ -4118,6 +4139,7 @@ function InfiniteCanvasPage() {
                         </button>
                     </div>
                 ) : null}
+                {!nodes.length && !browseMode ? <CanvasEmptyHint title={currentProject?.title || t("canvas.projectPage.untitledCanvas")} /> : null}
                 <CanvasToolbar
                     selectedCount={selectedNodeIds.size}
                     readOnly={browseMode}

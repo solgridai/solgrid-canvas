@@ -142,6 +142,14 @@ try {
     check("initialize 返回 serverInfo", init.result?.serverInfo?.name === "solgrid-canvas", JSON.stringify(init).slice(0, 200));
     notify("notifications/initialized");
 
+    // 外部 Agent 报到：页面据此显示「谁连着」，而不是一直写未连接
+    let external = [];
+    for (let i = 0; i < 40 && !external.length; i++) {
+        external = (await fetch(`${BASE}/api/v1/agent/status`, { headers }).then((r) => r.json())).data?.external || [];
+        if (!external.length) await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    check("agent/status 能看到连进来的 Agent", external.includes("smoke"), JSON.stringify(external));
+
     const tools = await rpc("tools/list", {});
     const names = (tools.result?.tools || []).map((tool) => tool.name);
     check("工具数 >= 10", names.length >= 10, String(names.length));
@@ -170,6 +178,20 @@ try {
     check("get_state 透出 locked", lockedState.data.nodes.find((node) => node.id === "anchor")?.locked === true, JSON.stringify(lockedState.data.nodes.find((node) => node.id === "anchor")));
     const movedLocked = await call("canvas_apply_ops", { projectId: "mcpproj", expectRev: lockedState.data.project.rev, ops: [{ type: "place_nodes", placements: [{ id: "anchor", x: 50, y: 60 }] }] });
     check("锁定节点 MCP 仍可改几何", !movedLocked.isError, JSON.stringify(movedLocked.data).slice(0, 160));
+
+    // 新用户的第一步：Agent 自己建画布，往空画布上放内容，不需要锚点
+    const fresh = await call("canvas_create_project", { title: "第一支短片" });
+    const freshId = fresh.data?.projectId;
+    check("create_project 返回 projectId 和 url", !fresh.isError && fresh.data?.url === `${BASE}/canvas/${freshId}`, JSON.stringify(fresh.data));
+    check("新画布出现在列表里", (await call("canvas_list_projects", {})).data.some((item) => item.id === freshId && item.title === "第一支短片"));
+    const shots = await call("canvas_place_artifacts", { projectId: freshId, layout: "row", items: [1, 2, 3].map((n) => ({ kind: "text", title: `镜头 ${n}`, text: `第 ${n} 个镜头` })) });
+    check("空画布上不带锚点也能放", !shots.isError && shots.data.created?.length === 3 && shots.data.created[0].x === 0 && shots.data.created[0].y === 0, JSON.stringify(shots.data).slice(0, 300));
+    const more = await call("canvas_place_artifacts", { projectId: freshId, items: [{ kind: "text", title: "备注", text: "放在下面" }] });
+    const freshState = await call("canvas_get_state", { projectId: freshId });
+    const lowest = Math.max(...freshState.data.nodes.filter((node) => node.title.startsWith("镜头")).map((node) => node.y + node.height));
+    check("再放时排到已有内容下面，且不连线", !more.isError && more.data.created[0].y > lowest && freshState.data.connections.length === 0, JSON.stringify({ more: more.data, lowest }));
+    const badAnchor = await call("canvas_place_artifacts", { projectId: freshId, anchorNodeId: "nope", items: [{ kind: "text", text: "x" }] });
+    check("锚点写错仍然报错", badAnchor.isError && /Node not found/.test(String(badAnchor.data)), JSON.stringify(badAnchor.data));
 
     fs.mkdirSync(path.join(HOME, "inbox"), { recursive: true });
     const beforeText = await call("canvas_get_state", { projectId: "mcpproj" });
@@ -267,6 +289,27 @@ try {
         const watched = await call("canvas_watch_run", { runId, timeoutSeconds: 30 });
         check("watch_run 拿到产物", !watched.isError && watched.data.status === "completed" && watched.data.outputs?.length === 1, JSON.stringify(watched.data).slice(0, 300));
     }
+    // 节点没选模型：用目录里的新手默认模型，不要求用户先去设置里挑
+    await call("canvas_apply_ops", { projectId: freshId, ops: [{ type: "add_node", node: { id: "blank", type: "image", title: "首帧", position: { x: 0, y: 1200 }, width: 320, height: 200, metadata: { prompt: "窗台上的猫" } } }] });
+    const starterRun = await call("canvas_run_nodes", { projectId: freshId, nodeIds: ["blank"] });
+    const starterRunId = starterRun.data?.runs?.[0]?.runId;
+    const starterInfo = starterRunId ? (await fetch(`${BASE}/api/v1/runs/${starterRunId}`, { headers }).then((r) => r.json())).data?.run : null;
+    check("没选模型时用新手默认模型", starterInfo?.endpoint === "/v1/image/qwen-image-3.0", JSON.stringify({ run: starterRun.data, endpoint: starterInfo?.endpoint }).slice(0, 300));
+    await call("canvas_apply_ops", { projectId: freshId, ops: [{ type: "add_node", node: { id: "clip", type: "video", title: "镜头", position: { x: 0, y: 1500 }, width: 320, height: 200, metadata: { prompt: "猫看见小鸟" } } }] });
+    const clipRun = await call("canvas_run_nodes", { projectId: freshId, nodeIds: ["clip"] });
+    const clipInfo = clipRun.data?.runs?.[0] ? (await fetch(`${BASE}/api/v1/runs/${clipRun.data.runs[0].runId}`, { headers }).then((r) => r.json())).data?.run : null;
+    check("新手视频用 480p、5 秒", clipInfo?.endpoint === "/v1/video/wan3.0" && clipInfo?.body?.resolution === "480" && clipInfo?.body?.seconds === "5", JSON.stringify(clipInfo).slice(0, 400));
+    const customOnly = await call("canvas_run_nodes", { projectId: freshId, nodeIds: ["blank"], provider: "alibaba" });
+    check("只给一半模型信息时照旧提示", customOnly.isError && /has no model/.test(String(customOnly.data)), JSON.stringify(customOnly.data).slice(0, 200));
+
+    // Agent 退出后不再显示已连接
+    mcp.stdin.end();
+    let left = false;
+    for (let i = 0; i < 40 && !left; i++) {
+        left = !((await fetch(`${BASE}/api/v1/agent/status`, { headers }).then((r) => r.json())).data?.external || []).length;
+        if (!left) await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    check("Agent 退出后状态清掉", left);
 } catch (error) {
     console.error("冒烟测试异常:", error);
     failed++;

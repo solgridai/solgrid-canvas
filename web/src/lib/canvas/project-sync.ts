@@ -5,6 +5,7 @@ import { nanoid } from "nanoid";
 
 import { daemonApi, openDaemonEvents, setDaemonClientId, type CanvasOp, type DaemonEvent } from "@/services/api/daemon";
 import { useCanvasStore, type CanvasProject } from "@/stores/canvas/use-canvas-store";
+import { useAgentStore } from "@/stores/use-agent-store";
 import type { CanvasConnection, CanvasNodeData } from "@/types/canvas";
 
 const DEBOUNCE_MS = 400;
@@ -371,6 +372,8 @@ function scheduleRefresh(id: string) {
 
 function handleEvent(event: DaemonEvent) {
     if (event.clientId && event.clientId === clientId) return;
+    if (event.type === "hello" || event.type === "agent.presence") useAgentStore.getState().setAgentState({ externalAgents: event.agents || [] });
+    if (event.type === "agent.presence") return;
     if (event.type === "hello") {
         void alignWithDaemon();
         return;

@@ -21,6 +21,7 @@ node bin/solgrid-canvas.mjs install --agent claude   # or: codex, dsh
 
 This registers the server and installs the [skill](../../skills/solgrid-canvas/SKILL.md). Restart the agent, then try:
 
+- "Create a canvas and lay out 3 shots: at dawn, a cat on the windowsill spots a small bird."
 - "Read my canvas and tell me which shots have no video yet."
 - "Break this script into six shots and lay them out on the canvas."
 - "Generate a first frame for shot 3, 20 Spark at most."
@@ -42,7 +43,7 @@ All tools are listed in the [MCP reference](../reference/mcp-tools.md).
 
 ### What an agent can and cannot do
 
-- It can read and edit every canvas on this computer. Its changes are highlighted, and you can undo them.
+- It can create canvases, and read and edit every canvas on this computer. Its changes are highlighted, and you can undo them.
 - It cannot spend money without your approval, unless you turned that on in Settings.
 - It can import files only from the project folder, `~/.solgrid-canvas/inbox` and folders you list in `CANVAS_IMPORT_ROOTS`.
 - It never sees a SolGrid API key.

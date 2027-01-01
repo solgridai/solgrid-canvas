@@ -35,7 +35,7 @@ export type AgentConversation = {
 import { request } from "@/services/api/http";
 
 export function getAgentStatus() {
-    return request<{ available: boolean; adapter: string | null; sessions: Array<{ projectId: string; conversationId: string; sessionId: string; running: boolean; configOptions: AgentConfigOption[] }> }>("/agent/status");
+    return request<{ available: boolean; adapter: string | null; external?: string[]; sessions: Array<{ projectId: string; conversationId: string; sessionId: string; running: boolean; configOptions: AgentConfigOption[] }> }>("/agent/status");
 }
 
 export async function listAgentConversations(projectId: string): Promise<AgentConversation[]> {

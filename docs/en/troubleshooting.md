@@ -20,7 +20,7 @@ Start with `npm run doctor`. It checks the common causes and prints the fix.
 
 **No models, or a sign-in error.** Run `solgrid whoami`. If it reports an error, run `solgrid login`.
 
-**No default model.** Choose one in **Settings → Preferences**, or on the node.
+**No default model.** The catalog has no recommended model the canvas can use as is. Choose one in **Settings → Preferences**, or on the node.
 
 **A run says "Unknown result".** The canvas lost track of it and you may have been charged. Look at your SolGrid account before running it again.
 

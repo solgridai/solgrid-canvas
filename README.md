@@ -71,7 +71,7 @@ solgrid login
 node bin/solgrid-canvas.mjs install --agent claude   # or: codex, dsh
 ```
 
-Restart the agent and try: *"Break this script into six shots and lay them out on my canvas."* For other MCP clients, run `node bin/solgrid-canvas.mjs mcp-config`. More in [Connect an agent](docs/en/agents.md).
+Restart the agent and send: *"Create a canvas and lay out 3 shots: at dawn, a cat on the windowsill spots a small bird."* It creates the canvas and gives you the link. For other MCP clients, run `node bin/solgrid-canvas.mjs mcp-config`. More in [Connect an agent](docs/en/agents.md).
 
 ## What to know first
 

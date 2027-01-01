@@ -189,6 +189,29 @@ const FAMILIES = [
     { id: "audio", match: (provider, endpoint) => /text-to-speech|t2a_v2|stable-audio\/text-to-audio|\/v1\/music$|\/v1\/sound-generation$/.test(endpoint), build: audioFamily },
 ];
 
+/** 画布有现成表单的模型，选了就能用；其余的要自己填 raw JSON */
+export function hasFamily(provider, endpoint) {
+    return FAMILIES.some((item) => item.match(provider, endpoint));
+}
+
+// 用户还没选模型时先用哪个。这里只写偏好顺序，真正的模型从线上目录里挑，目录里没有就不预设。
+// 条件：画布有现成表单；只有文字也能出结果，接上首帧也能用。
+const STARTERS = {
+    image: [/^\/v1\/image\/qwen-image-[\d.]+$/, /^\/v1\/image\/wan[\d.]+-image$/],
+    video: [/^\/v1\/video\/wan3(\.\d+)?$/, /^\/v1\/video\/seedance-[\d.]+(-mini|-fast)?$/],
+    audio: [/\/t2a_v2$/, /\/text-to-speech$/],
+};
+
+export function pickStarter(kind, tools = []) {
+    const usable = tools.filter((tool) => hasFamily(tool.provider, tool.endpoint));
+    for (const pattern of STARTERS[kind] || []) {
+        const matches = usable.filter((tool) => pattern.test(tool.endpoint)).sort((a, b) => a.endpoint.localeCompare(b.endpoint, "en", { numeric: true }));
+        const tool = matches.at(-1);
+        if (tool) return { provider: tool.provider, endpoint: tool.endpoint };
+    }
+    return null;
+}
+
 export function buildBody({ provider, endpoint, params, mediaUrls }) {
     if (params?.rawBody && typeof params.rawBody === "object") return { family: "raw", body: params.rawBody };
     const family = FAMILIES.find((item) => item.match(provider, endpoint));

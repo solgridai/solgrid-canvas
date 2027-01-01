@@ -82,8 +82,15 @@ Report in this form:
 - Generating: ready, or what the user still has to do
 - Searching: whether the SolGrid skill is installed
 - Optional: whether ffmpeg is installed
-- Next: open the address and choose **Open canvas**
 - For a more intuitive look at a canvas project, import the [example project](https://github.com/solgridai/solgrid-canvas/raw/refs/heads/main/web/public/examples/orveil.zip).
+
+End the report with the user's next step. After a restart you may not remember this conversation, so give them something to paste:
+
+> Restart me, then send this:
+>
+> Create a canvas and lay out 3 shots: at dawn, a cat on the windowsill spots a small bird.
+
+When they send it, call `canvas_create_project`, give them the `url` to open, and lay out the shots with `canvas_place_artifacts`.
 
 ## Let the canvas talk to your agent
 

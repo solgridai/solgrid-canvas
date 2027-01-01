@@ -47,6 +47,8 @@ type AgentStore = {
     canvasContext: AgentCanvasContext | null;
     connected: boolean;
     enabled: boolean;
+    /** 从外面（MCP）连进来的 Agent，如 Claude Code；和画布内的 Agent 面板是两回事 */
+    externalAgents: string[];
     prompt: string;
     attachments: AgentAttachment[];
     canvasReferences: CanvasResourceReference[];
@@ -92,6 +94,7 @@ export const useAgentStore = create<AgentStore>((set, get) => ({
     canvasContext: null,
     connected: false,
     enabled: false,
+    externalAgents: [],
     prompt: "",
     attachments: [],
     canvasReferences: [],

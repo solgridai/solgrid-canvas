@@ -41,7 +41,7 @@ Common codes: `not_found`, `confirmation_required` (403), `rev_conflict` (409; `
 
 | Method | Path | |
 |---|---|---|
-| GET | `/catalog` | Image, video and audio models. Cached for 24 hours; add `?refresh=1` to update. |
+| GET | `/catalog` | Image, video and audio models. Cached for 24 hours; add `?refresh=1` to update. `ready` marks models the canvas has a form for; `starter` is the one to use when nothing is chosen. |
 | GET | `/tools?q=…` | Search |
 | GET | `/tools/inspect?provider=…&endpoint=…` | Schema, price and `skeleton` |
 | GET, POST | `/runs` | List with `?projectId=`, or start one (page only) |
@@ -60,7 +60,8 @@ Common codes: `not_found`, `confirmation_required` (403), `rev_conflict` (409; `
 
 | Method | Path | |
 |---|---|---|
-| GET | `/agent/status` | Which agent was found |
+| GET | `/agent/status` | Which agent was found for the panel, and in `external`, the agents connected over MCP |
+| POST | `/agent/presence` | Sent by the MCP server so the canvas can show who is connected: `{id, name, leaving?}`. Expires after 60 seconds. |
 | GET, POST | `/projects/:id/agent/conversations` | |
 | PATCH, DELETE | `/projects/:id/agent/conversations/:cid` | |
 | GET | `…/:cid/transcript` | |
@@ -71,7 +72,7 @@ Common codes: `not_found`, `confirmation_required` (403), `rev_conflict` (409; `
 
 | Method | Path | |
 |---|---|---|
-| GET | `/events?client=<id>` | Server-sent events: `project.updated`, `project.ops`, `project.deleted`, `agent.viewport` and run updates |
+| GET | `/events?client=<id>` | Server-sent events: `project.updated`, `project.ops`, `project.deleted`, `agent.viewport`, `agent.presence` and run updates |
 | GET, PUT | `/settings` | Preferences. Writing is page only. |
 | GET, PUT | `/library` | My Assets. Writing is page only. |
 | POST | `/common/assets` | Upload to My Assets |

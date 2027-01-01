@@ -18,10 +18,12 @@ import { createAgentManager } from "./acp.mjs";
 import { createVideoEditManager } from "./video-edit.mjs";
 import { skeletonFromSchema } from "./raw-body.mjs";
 import { estimateSpark, findCatalogPrice } from "./cost.mjs";
+import { hasFamily, pickStarter } from "./families.mjs";
 import { createGateway } from "./gateway.mjs";
 import { createRunEngine } from "./runs.mjs";
 import { VERSION } from "./version.mjs";
 
+const CATALOG_KEY = "catalog:v4";
 const CATALOG_TTL_MS = 24 * 60 * 60 * 1000;
 const TOOLS_QUERY_TTL_MS = 24 * 60 * 60 * 1000;
 const TOOL_DETAIL_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -247,6 +249,27 @@ function broadcast(event, exceptClientId) {
     }
 }
 
+// ---- 从外面连进来的 Agent（MCP）：定时报到，页面据此显示「谁连着」----
+const AGENT_PRESENCE_TTL_MS = 60000;
+const agentPresence = new Map(); // MCP 进程 id -> { name, at }
+
+function connectedAgents() {
+    const deadline = Date.now() - AGENT_PRESENCE_TTL_MS;
+    for (const [id, item] of agentPresence) if (item.at < deadline) agentPresence.delete(id);
+    return [...new Set([...agentPresence.values()].map((item) => item.name))].sort();
+}
+
+let announcedAgents = "[]";
+function announceAgents() {
+    const agents = connectedAgents();
+    const next = JSON.stringify(agents);
+    if (next === announcedAgents) return;
+    announcedAgents = next;
+    broadcast({ type: "agent.presence", agents });
+}
+// Agent 被强行结束时来不及告别，靠这里过期
+setInterval(announceAgents, 15000).unref();
+
 // ---- run 引擎（M1）----
 const db = openDb(ROOT);
 const runStore = createRunStore(db);
@@ -396,7 +419,7 @@ async function handle(req, res) {
             "cache-control": "no-store",
             connection: "keep-alive",
         });
-        res.write(`data: ${JSON.stringify({ type: "hello", version: VERSION })}\n\n`);
+        res.write(`data: ${JSON.stringify({ type: "hello", version: VERSION, agents: connectedAgents() })}\n\n`);
         const client = { res, clientId };
         clients.add(client);
         const heartbeat = setInterval(() => res.write(": ping\n\n"), 25000);
@@ -442,15 +465,22 @@ async function handle(req, res) {
 
     // 平台模型目录：solgrid tools categories + list，按类别归到图片/视频/音频，缓存 24h（?refresh=1 强制刷新）
     if (pathname === "/api/catalog" && req.method === "GET") {
-        const key = "catalog:v3";
+        const key = CATALOG_KEY;
         const force = url.searchParams.get("refresh") === "1";
+        // ready：画布有现成表单，选了就能用。starter：还没选过模型时先用哪个。两项都按当前代码现算，不进缓存。
+        const sendCatalog = (buckets, extra) =>
+            sendJson(res, 200, {
+                catalog: Object.fromEntries(Object.entries(buckets).map(([kind, tools]) => [kind, tools.map((tool) => ({ ...tool, ready: hasFamily(tool.provider, tool.endpoint) }))])),
+                starter: Object.fromEntries(Object.entries(buckets).map(([kind, tools]) => [kind, pickStarter(kind, tools)])),
+                ...extra,
+            });
         if (!force) {
             const cached = catalog.get(key, CATALOG_TTL_MS);
-            if (cached) return sendJson(res, 200, { catalog: cached, cached: true });
+            if (cached) return sendCatalog(cached, { cached: true });
             if (catalogBuilding) {
                 await new Promise((resolve) => catalogWaiters.push(resolve));
                 const shared = catalog.get(key, CATALOG_TTL_MS);
-                if (shared) return sendJson(res, 200, { catalog: shared, cached: true });
+                if (shared) return sendCatalog(shared, { cached: true });
             }
         }
         catalogBuilding = true;
@@ -477,7 +507,7 @@ async function handle(req, res) {
                             const key = `${targetBucket}|${id}`;
                             if (seen.has(key)) continue;
                             seen.add(key);
-                            buckets[targetBucket].push({ provider: item.provider, endpoint: item.endpoint, description: item.description, price: item.price });
+                            buckets[targetBucket].push({ provider: item.provider, endpoint: item.endpoint, providerName: item.providerName, displayName: item.displayName, description: item.description, price: item.price });
                         }
                     }
                     totalPages = Math.max(1, Number(data.totalPages) || 1);
@@ -488,10 +518,10 @@ async function handle(req, res) {
             buckets.video.sort((a, b) => (a.provider + a.endpoint).localeCompare(b.provider + b.endpoint));
             buckets.audio.sort((a, b) => (a.provider + a.endpoint).localeCompare(b.provider + b.endpoint));
             catalog.put(key, buckets);
-            return sendJson(res, 200, { catalog: buckets, cached: false });
+            return sendCatalog(buckets, { cached: false });
         } catch (error) {
             const stale = catalog.get(key);
-            if (stale) return sendJson(res, 200, { catalog: stale, cached: true, warning: error.message });
+            if (stale) return sendCatalog(stale, { cached: true, warning: error.message });
             return sendJson(res, 502, { error: gatewayErrorCode(error), message: error.message });
         } finally {
             catalogBuilding = false;
@@ -549,7 +579,22 @@ async function handle(req, res) {
 
     // ---- Agent（ACP）：画布 → 本地 Agent（每个画布多个对话）----
     if (pathname === "/api/agent/status" && req.method === "GET") {
-        return sendJson(res, 200, agent.status());
+        return sendJson(res, 200, { ...agent.status(), external: connectedAgents() });
+    }
+    if (pathname === "/api/agent/presence" && req.method === "POST") {
+        let body;
+        try {
+            body = JSON.parse(await readBody(req));
+        } catch (error) {
+            return sendJson(res, 400, { error: "invalid_json", message: error.message });
+        }
+        const id = String(body?.id || "").slice(0, 64);
+        const name = String(body?.name || "").replace(/[\p{C}<>]/gu, "").trim().slice(0, 40);
+        if (!id || !name) return sendJson(res, 400, { error: "invalid_presence", message: "id and name are required" });
+        if (body.leaving) agentPresence.delete(id);
+        else if (agentPresence.has(id) || agentPresence.size < 100) agentPresence.set(id, { name, at: Date.now() });
+        announceAgents();
+        return sendJson(res, 200, { agents: connectedAgents() });
     }
 
     const closeAgentProject = pathname.match(/^\/api\/projects\/([A-Za-z0-9_-]{1,64})\/agent\/close$/);
@@ -700,7 +745,7 @@ async function handle(req, res) {
                     if (typeof node?.metadata?.prompt === "string") params.prompt = node.metadata.prompt;
                 }
             }
-            const price = findCatalogPrice(catalog.get("catalog:v3", CATALOG_TTL_MS), jobProvider, jobEndpoint);
+            const price = findCatalogPrice(catalog.get(CATALOG_KEY, CATALOG_TTL_MS), jobProvider, jobEndpoint);
             const estimatedSpark = estimateSpark(price, {
                 outputs: Number(params.count) || 1,
                 seconds: Number(params.seconds) || 0,

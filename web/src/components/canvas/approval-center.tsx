@@ -5,6 +5,7 @@ import { Button, Modal, Tag } from "antd";
 import { decideApproval, listPendingApprovals, type CanvasApproval } from "@/services/api/approvals";
 import { getDaemonConnectionState, subscribeDaemonConnection } from "@/services/api/daemon";
 import { listCatalog, type SolgridCatalog } from "@/services/api/solgrid";
+import { findModel, modelText } from "@/lib/canvas/model-text";
 import { estimateSpark, findToolPrice } from "@/lib/canvas/solgrid-cost";
 
 const APPROVAL_POLL_INTERVAL_MS = 5000;
@@ -133,8 +134,8 @@ export function ApprovalCenter({ projectId }: { projectId: string }) {
             <div className="space-y-3 text-sm">
                 <div className="flex items-center gap-2">
                     <Tag color="blue">{i18n.t("cleanup.49")}</Tag>
-                    <span className="font-mono text-xs">
-                        {current.provider} · {current.endpoint}
+                    <span className="text-xs font-medium" title={`${current.provider} · ${current.endpoint}`}>
+                        {modelText(findModel(catalog, current))}
                     </span>
                 </div>
                 <div className="rounded-lg bg-surface-muted px-3 py-2 text-xs dark:bg-stone-900">

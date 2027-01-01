@@ -150,6 +150,9 @@ const FAKE_TOOLS = [
     { provider: "fake", providerName: "Fake", endpoint: "/v1/image/magic-hour-ai-gif", displayName: "fake-gif", description: "fake multi-category tool", price: { type: "PER_CALL", amount: { value: "4", currency: "Spark" } }, categories: ["video", "image"], tags: ["video", "image"], invocationEnabled: true },
     { provider: "fake", providerName: "Fake", endpoint: "/v1/text-to-speech", displayName: "fake-tts", description: "fake speech tool", price: { type: "PER_CALL", amount: { value: "1", currency: "Spark" } }, categories: ["speech"], tags: ["audio"], invocationEnabled: true },
     { provider: "fake", providerName: "Fake", endpoint: "/v1/music", displayName: "fake-music", description: "fake music tool", price: { type: "PER_CALL", amount: { value: "2", currency: "Spark" } }, categories: ["music"], tags: ["audio"], invocationEnabled: true },
+    // 画布有现成表单的两个模型，用来测新手默认模型
+    { provider: "alibaba", providerName: "Alibaba", endpoint: "/v1/image/qwen-image-3.0", displayName: "qwen-image-3.0", description: "text to picture", price: { type: "PER_CALL", amount: { value: "3.9", currency: "Spark" } }, categories: ["image"], tags: ["image"], invocationEnabled: true },
+    { provider: "alibaba", providerName: "Alibaba", endpoint: "/v1/video/wan3.0", displayName: "wan3.0-video", description: "text to clip", price: { type: "PER_CALL", amount: { value: "9", currency: "Spark" } }, categories: ["video"], tags: ["video"], invocationEnabled: true },
 ];
 
 if (command === "tools" && argv[1] === "categories") {

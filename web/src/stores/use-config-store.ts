@@ -34,13 +34,16 @@ export type ConfigTabKey = "channels" | "preferences";
 
 export const CONFIG_STORE_KEY = "solgrid-canvas:settings";
 
+// 没有初始值的设置项，恢复时要单独点名，否则刷新后就丢了
+const OPTIONAL_KEYS = ["defaultImageTool", "defaultVideoTool", "defaultAudioTool"] as const;
+
 export const defaultConfig: AiConfig = {
     audioVoice: "alloy",
     audioFormat: "mp3",
     audioSpeed: "1",
     audioInstructions: "",
-    videoSeconds: "6",
-    vquality: "720",
+    videoSeconds: "5",
+    vquality: "480",
     videoGenerateAudio: "true",
     videoWatermark: "false",
     videoMode: "frames",
@@ -54,6 +57,15 @@ export const defaultConfig: AiConfig = {
     nodeRegenerateBehavior: "new-node",
     autoFocusOnSelect: false,
 };
+
+/** 读回保存的设置：只认已知项，缺的用初始值补 */
+export function restoreConfig(saved: Partial<AiConfig> = {}): AiConfig {
+    const config = { ...defaultConfig };
+    for (const key of [...(Object.keys(defaultConfig) as Array<keyof AiConfig>), ...OPTIONAL_KEYS]) {
+        if (key in saved) (config as Record<string, unknown>)[key] = saved[key];
+    }
+    return config;
+}
 
 type ConfigStore = {
     config: AiConfig;
@@ -101,15 +113,7 @@ export const useConfigStore = create<ConfigStore>()(
             partialize: (state) => ({ config: state.config }),
             merge: (persisted, current) => {
                 const saved = (persisted || {}) as Partial<ConfigStore>;
-                const savedConfig = (saved.config || {}) as Partial<AiConfig>;
-                const config = { ...defaultConfig };
-                for (const key of Object.keys(defaultConfig) as Array<keyof AiConfig>) {
-                    if (key in savedConfig) (config as Record<string, unknown>)[key] = savedConfig[key];
-                }
-                return {
-                    ...current,
-                    config,
-                };
+                return { ...current, config: restoreConfig(saved.config) };
             },
         },
     ),

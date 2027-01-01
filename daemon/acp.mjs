@@ -146,6 +146,7 @@ function mcpEntry(projectId, conversationId) {
         env: [
             { name: "CANVAS_HOME", value: ROOT },
             { name: "CANVAS_PORT", value: String(PORT) },
+            { name: "CANVAS_AGENT_INSIDE", value: "1" },
             ...(process.env.CANVAS_IMPORT_ROOTS ? [{ name: "CANVAS_IMPORT_ROOTS", value: process.env.CANVAS_IMPORT_ROOTS }] : []),
         ],
     };

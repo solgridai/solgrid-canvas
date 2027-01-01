@@ -6,6 +6,20 @@ Notable changes to SolGrid Canvas. The Chinese file has the full detail for 0.5.
 
 ## Unreleased
 
++ [Added] An agent can create a canvas and give you the link, and can add content to an empty canvas. Before, you had to create one by hand first.
+
++ [Added] An empty canvas shows one sentence you can say to your agent. Setup also ends with a first sentence to paste after you restart the agent.
+
++ [Added] When you have not chosen a model, the canvas uses a recommended one, so you can generate as soon as you are signed in. New video nodes start at 480p and 5 seconds, which is quicker; change it any time.
+
++ [Changed] The model list shows names instead of API paths, with the ones that are ready to use first.
+
++ [Fixed] When an agent is connected from outside, the top bar says so, for example "Claude Code connected". It used to say disconnected.
+
++ [Fixed] What an agent adds to an empty canvas is moved into view. It could end up behind the top bar.
+
++ [Fixed] The default models you choose in **Preferences** are no longer lost when you refresh the page.
+
 ## 0.6.3 - 2026-12-30
 
 + [Changed] SolGrid Canvas has its own logo: the SolGrid star set into a sheet of canvas. It replaces the original project's triangle in the top bar, the browser tab and the README.

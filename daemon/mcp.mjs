@@ -1,12 +1,13 @@
 // MCP server（stdio）：把画布暴露给本地 Agent。零依赖，手写 JSON-RPC。
 // 所有实际操作转发给 daemon；MCP 自己不碰 solgrid、不碰文件写入。
 import { spawn } from "node:child_process";
+import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { layoutArtifacts, validateLayout } from "./layout.mjs";
+import { layoutArtifacts, openSpaceAnchor, validateLayout } from "./layout.mjs";
 import { INSTRUCTIONS, TOOLS } from "./mcp-tools.mjs";
 import { VERSION } from "./version.mjs";
 
@@ -35,8 +36,17 @@ async function ping() {
     }
 }
 
-// 画布没开时自动拉起 daemon（stdio 进程保持 MCP 生命周期，daemon 独立常驻）
-async function ensureDaemon() {
+// 画布没开时自动拉起 daemon（stdio 进程保持 MCP 生命周期，daemon 独立常驻）。
+// 预热和第一次工具调用可能同时到，共用一次启动，否则会拉起两个 daemon 抢同一个数据库。
+let starting = null;
+function ensureDaemon() {
+    starting ||= startDaemon().finally(() => {
+        starting = null;
+    });
+    return starting;
+}
+
+async function startDaemon() {
     if (await ping()) return;
     const child = spawn(process.execPath, [path.join(DAEMON_DIR, "server.mjs")], {
         detached: true,
@@ -176,6 +186,24 @@ function pickNodePositionSummary(node) {
     };
 }
 
+// ---- 在画布上显示「哪个 Agent 连着」----
+// 定时报到，退出时告别；daemon 一段时间没收到就当作已离开。画布自己拉起的 Agent（ACP）另有状态，不重复报。
+const PRESENCE_INTERVAL_MS = 20000;
+const PRESENCE_ID = crypto.randomUUID();
+const AGENT_NAMES = { "claude-code": "Claude Code", "claude-ai": "Claude", "codex-mcp-client": "Codex", opencode: "OpenCode" };
+let agentName = "";
+
+async function reportPresence(leaving = false) {
+    if (!agentName || process.env.CANVAS_AGENT_INSIDE) return;
+    token ||= readToken();
+    await api("/api/agent/presence", { method: "POST", body: JSON.stringify({ id: PRESENCE_ID, name: agentName, leaving }) }).catch(() => undefined);
+}
+
+async function leave() {
+    await Promise.race([reportPresence(true), new Promise((resolve) => setTimeout(resolve, 500))]);
+    process.exit(0);
+}
+
 function nodeNotFound(id) {
     return `Node not found: ${id}. Call canvas_get_state to list the current nodes.`;
 }
@@ -219,6 +247,14 @@ const HANDLERS = {
     async canvas_list_projects() {
         const projects = (await api("/api/projects")).projects;
         return projects.map((project) => ({ id: project.id, title: project.title, updatedAt: project.updatedAt }));
+    },
+
+    async canvas_create_project({ title }) {
+        const now = new Date().toISOString();
+        const id = crypto.randomUUID();
+        const project = { id, title: String(title || "").trim() || "SolGrid Canvas", createdAt: now, updatedAt: now, nodes: [], connections: [], chatSessions: [], activeChatId: null, backgroundMode: "lines", showImageInfo: false, showNodeLabels: false, viewport: { x: 0, y: 0, k: 1 } };
+        const saved = await api(`/api/projects/${id}`, { method: "PUT", body: JSON.stringify({ project }) });
+        return { projectId: id, title: project.title, rev: saved.rev, url: `${BASE}/canvas/${id}` };
     },
 
     async canvas_get_state({ projectId, nodeIds, includeConnections = true, mode = "full", types, bbox, limit = 200, offset = 0 }) {
@@ -326,8 +362,9 @@ const HANDLERS = {
 
     async canvas_place_artifacts({ projectId, anchorNodeId, items, connect = true, groupTitle, layout = "auto", gap = 48 }) {
         const project = await getProject(projectId);
-        const anchor = project.nodes.find((node) => node.id === anchorNodeId);
-        if (!anchor) throw new Error(nodeNotFound(anchorNodeId));
+        const anchorNode = anchorNodeId ? project.nodes.find((node) => node.id === anchorNodeId) : null;
+        if (anchorNodeId && !anchorNode) throw new Error(nodeNotFound(anchorNodeId));
+        const anchor = anchorNode || openSpaceAnchor(project.nodes);
 
         const prepared = [];
         for (const item of items) {
@@ -363,7 +400,7 @@ const HANDLERS = {
                 type: "add_node",
                 node: { id, type: item.kind, title: item.title, position: { x: slot.x, y: slot.y }, width: slot.width, height: slot.height, metadata },
             });
-            if (connect) ops.push({ type: "add_edge", edge: { id: `edge-${stamp}-${index}`, fromNodeId: anchorNodeId, toNodeId: id } });
+            if (connect && anchorNode) ops.push({ type: "add_edge", edge: { id: `edge-${stamp}-${index}`, fromNodeId: anchorNodeId, toNodeId: id } });
             created.push({ id, kind: item.kind, title: item.title, x: slot.x, y: slot.y });
         });
 
@@ -383,17 +420,31 @@ const HANDLERS = {
         const project = await getProject(projectId);
         const targets = (Array.isArray(nodeIds) && nodeIds.length ? nodeIds : [nodeId || project.nodes.find((node) => node.type === "image" || node.type === "video" || node.type === "audio")?.id]).filter(Boolean);
         if (!targets.length) throw new Error("No node to generate. Pass nodeIds.");
-        const items = targets.map((targetId) => {
+        const nodes = targets.map((targetId) => {
             const node = project.nodes.find((item) => item.id === targetId);
             if (!node) throw new Error(nodeNotFound(targetId));
-            const resolvedProvider = provider || node.metadata?.provider;
-            const resolvedEndpoint = endpoint || node.metadata?.endpoint;
+            return node;
+        });
+        // 节点没选模型时用新手默认模型；目录读不到就照旧提示去选
+        const hasNoModel = (node) => !provider && !endpoint && !node.metadata?.provider && !node.metadata?.endpoint;
+        const starter = nodes.some(hasNoModel) ? (await api("/api/catalog").catch(() => null))?.starter || {} : {};
+        const items = nodes.map((node) => {
+            const targetId = node.id;
+            const fallback = hasNoModel(node) ? starter[node.type] : null;
+            const resolvedProvider = provider || node.metadata?.provider || fallback?.provider;
+            const resolvedEndpoint = endpoint || node.metadata?.endpoint || fallback?.endpoint;
             if (!resolvedProvider || !resolvedEndpoint) throw new Error(`Node ${targetId} has no model. Find one with canvas_list_tools and pass provider and endpoint, or ask the user to pick one on the canvas.`);
+            const own = collectParams(node, project);
+            // 什么都没选过的新手视频：规格也和画布上新建视频一致，先快速看到结果
+            if (fallback && node.type === "video") {
+                own.resolution ??= "480";
+                own.seconds ??= "5";
+            }
             return {
                 nodeId: targetId,
                 provider: resolvedProvider,
                 endpoint: resolvedEndpoint,
-                params: { ...collectParams(node, project), ...(params || {}) },
+                params: { ...own, ...(params || {}) },
             };
         });
         const approval = await api("/api/approvals", { method: "POST", body: JSON.stringify({ projectId, items, ...(maxCostSpark ? { maxCostSpark } : {}) }) });
@@ -466,6 +517,11 @@ async function handle(message) {
     const { id, method, params } = message;
 
     if (method === "initialize") {
+        const client = params?.clientInfo;
+        agentName = String(client?.title || AGENT_NAMES[client?.name] || client?.name || "Agent");
+        void ensureDaemon()
+            .then(() => reportPresence())
+            .catch(() => undefined);
         reply(id, {
             protocolVersion: params?.protocolVersion || "2024-11-05",
             capabilities: { tools: { listChanged: false } },
@@ -518,7 +574,9 @@ process.stdin.on("data", (chunk) => {
         }
     }
 });
-process.stdin.on("end", () => process.exit(0));
+process.stdin.on("end", () => void leave());
+process.on("SIGTERM", () => void leave());
+setInterval(() => void reportPresence(), PRESENCE_INTERVAL_MS).unref();
 
 // 主动预热：client 还没调用工具时也把 daemon 拉起来
 void ensureDaemon().catch(() => undefined);

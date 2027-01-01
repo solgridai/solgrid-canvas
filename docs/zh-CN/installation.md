@@ -31,7 +31,7 @@ npm i -g @solgridai/cli
 solgrid login
 ```
 
-`solgrid login` 会打开浏览器。登录后，在画布的「配置 → 偏好设置」里选好默认的生图和生视频模型。
+`solgrid login` 会打开浏览器。登录后就能生成，画布会先用推荐的模型；想换别的，在「配置 → 偏好设置」里选。
 
 ## 让 Agent 能搜视频和资料
 

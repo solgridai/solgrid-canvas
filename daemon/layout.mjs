@@ -103,6 +103,12 @@ export function layoutArtifacts({ anchor, items, nodes = [], layout = "auto", ga
     return placements;
 }
 
+/** 没指定锚点时从哪里开始放：空画布放在原点，已有内容就放到最下面，左边对齐 */
+export function openSpaceAnchor(nodes = []) {
+    const bounds = boundsOf(nodes);
+    return { position: { x: Math.round(bounds?.x || 0) - ANCHOR_GAP, y: bounds ? Math.round(bounds.y + bounds.height) + ANCHOR_GAP : 0 }, width: 0, height: 0 };
+}
+
 /** 估算一组节点的包围盒，供"打组"或后续布局复用 */
 export function boundsOf(nodes) {
     if (!nodes.length) return null;

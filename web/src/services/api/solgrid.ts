@@ -1,5 +1,17 @@
 // solgrid 平台调用：全部经本机 daemon（浏览器不持有 key、不直连平台）
-export type SolgridTool = { provider: string; endpoint: string; description?: string; price?: unknown; tags?: string[] };
+export type SolgridTool = {
+    provider: string;
+    endpoint: string;
+    providerName?: string;
+    displayName?: string;
+    description?: string;
+    price?: unknown;
+    tags?: string[];
+    /** 画布有现成表单，选了就能用；false 表示要自己填请求 JSON */
+    ready?: boolean;
+};
+
+export type GenerationKind = "image" | "video" | "audio";
 
 export type SolgridOutput = { url: string; storageKey: string; file: string; mime: string; bytes: number; poster?: string; posterStorageKey?: string };
 
@@ -35,9 +47,24 @@ export type SolgridToolDetail = {
 
 export type SolgridCatalog = { image: SolgridTool[]; video: SolgridTool[]; audio: SolgridTool[] };
 
+type ToolCoordinate = { provider: string; endpoint: string };
+
+/** 模型目录，外加每类的新手默认模型（用户还没选过时先用它） */
+export async function getCatalog(refresh = false): Promise<{ catalog: SolgridCatalog; starter: Partial<Record<GenerationKind, ToolCoordinate | null>> }> {
+    const data = await request<{ catalog?: SolgridCatalog; starter?: Partial<Record<GenerationKind, ToolCoordinate | null>> }>(`/catalog${refresh ? "?refresh=1" : ""}`);
+    return { catalog: data.catalog || { image: [], video: [], audio: [] }, starter: data.starter || {} };
+}
+
 export async function listCatalog(refresh = false): Promise<SolgridCatalog> {
-    const data = await request<{ catalog: SolgridCatalog }>(`/catalog${refresh ? "?refresh=1" : ""}`);
-    return data.catalog || { image: [], video: [], audio: [] };
+    return (await getCatalog(refresh)).catalog;
+}
+
+export async function getStarterTool(kind: GenerationKind): Promise<ToolCoordinate | null> {
+    try {
+        return (await getCatalog()).starter[kind] ?? null;
+    } catch {
+        return null;
+    }
 }
 
 /** 生成还差哪一步：没装 CLI，或读不到模型（多半没登录）。能用就返回 null */
