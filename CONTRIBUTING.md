@@ -53,7 +53,7 @@ npm run check
 - Add a line to both changelogs if users will notice. Update `docs/en` and `docs/zh-CN` together; if you know only one of the languages, say so and we will do the other.
 - Commit messages: a short summary in English or Chinese, such as `fix: keep video sound in sync`.
 
-**Using an AI tool** is fine. Read and test everything it writes; you are responsible for it. Say so in the pull request if most of it was generated.
+**Using an AI tool** is fine. Read and test everything it writes; you are responsible for it.
 
 Maintainers review when they can. If a week passes without an answer, a comment is welcome.
 
