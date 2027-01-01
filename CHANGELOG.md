@@ -6,6 +6,8 @@ Notable changes to SolGrid Canvas. The Chinese file has the full detail for 0.5.
 
 ## Unreleased
 
+## 0.6.5 - 2027-01-01
+
 + [Added] An agent can create a canvas and give you the link, and can add content to an empty canvas. Before, you had to create one by hand first.
 
 + [Added] An empty canvas shows one sentence you can say to your agent. Setup also ends with a first sentence to paste after you restart the agent.

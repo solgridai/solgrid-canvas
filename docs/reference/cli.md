@@ -37,7 +37,7 @@ Exits 0 when everything required is in place, otherwise 1. `--json` prints:
 ```json
 {
   "ok": false,
-  "version": "0.6.3",
+  "version": "0.6.5",
   "home": "/Users/you/.solgrid-canvas",
   "url": "http://127.0.0.1:17371",
   "checks": [

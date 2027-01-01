@@ -8,8 +8,8 @@ Versions follow [Semantic Versioning](https://semver.org). Before 1.0, a minor v
 4. Merge to `main`, then tag it:
 
 ```bash
-git tag 0.6.3
-git push origin 0.6.3
+git tag 0.6.5
+git push origin 0.6.5
 ```
 
 The Release workflow checks that the tag matches `VERSION`, runs the tests, builds the web app and creates a GitHub Release with that version's changelog section and a ready-to-run archive.
@@ -21,8 +21,8 @@ SolGrid Canvas is distributed from GitHub, not npm. The root package keeps `priv
 To install the command globally, use the archive attached to a release. It contains the built web app:
 
 ```bash
-gh release download 0.6.3 --repo solgridai/solgrid-canvas --pattern '*.tgz'
-npm install -g ./solgridai-canvas-0.6.3.tgz
+gh release download 0.6.5 --repo solgridai/solgrid-canvas --pattern '*.tgz'
+npm install -g ./solgridai-canvas-0.6.5.tgz
 solgrid-canvas start
 ```
 
