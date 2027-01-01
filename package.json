@@ -1,7 +1,7 @@
 {
     "name": "@solgridai/canvas",
     "private": true,
-    "version": "0.6.3",
+    "version": "0.6.5",
     "description": "An infinite canvas for making videos and animation with your own AI agent. Runs on your computer.",
     "keywords": [
         "infinite-canvas",
